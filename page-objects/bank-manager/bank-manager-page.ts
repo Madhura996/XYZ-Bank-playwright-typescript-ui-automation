@@ -1,9 +1,8 @@
 import { Locator, Page } from '@playwright/test'
-import { DefaultLayout } from '../default-layout'
+import { BankManagerLayout } from './bank-manager-layout'
 
 
-export class BankManagerPage extends DefaultLayout {
-    static totalCustomers: number = 5;
+export abstract class BankManagerPage extends BankManagerLayout {    
     readonly addCustomer: Locator
     readonly openAccount: Locator
     readonly customers: Locator

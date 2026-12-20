@@ -1,8 +1,8 @@
 import {Locator, Page} from '@playwright/test'
-import { BankManagerPage } from './bank-manager-page'
+import { BankManagerLayout } from './bank-manager-layout'
 
 
-export class BankManagerOpenAccountPage extends BankManagerPage {
+export class BankManagerOpenAccountPage extends BankManagerLayout {
     readonly customerName: Locator
     readonly currency: Locator
     readonly process: Locator
