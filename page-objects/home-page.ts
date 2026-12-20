@@ -1,7 +1,7 @@
 import { Locator, Page } from '@playwright/test'
-import { BasePage } from './base-page';
+import { DefaultLayout } from './default-layout';
 
-export class HomePage extends BasePage {
+export class HomePage extends DefaultLayout {
     readonly customerLoginButton: Locator;
     readonly bankManagerLoginButton: Locator;
 

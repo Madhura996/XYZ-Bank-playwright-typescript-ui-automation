@@ -1,8 +1,8 @@
 import {Locator, Page} from '@playwright/test'
-import { BasePage } from './base-page'  
+import { DefaultLayout } from '../default-layout'  
 
 
-export class CustomerPage extends BasePage {
+export class CustomerPage extends DefaultLayout {
     readonly selectName: Locator
     readonly Login: Locator
 

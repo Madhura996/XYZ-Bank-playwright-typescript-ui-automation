@@ -1,6 +1,6 @@
 import { Page } from '@playwright/test'
 
-export class BasePage {
+export abstract class BasePage {
 
     readonly page: Page;
     readonly url: string;
@@ -10,7 +10,11 @@ export class BasePage {
         this.url = url;
     }
 
-    async goToPage() {
+    async goToHomePage() {
         await this.page.goto('https://globalsqa.com/angularJs-protractor/BankingProject/#/login');
-    }
+    }  
+    
+    async goToPage() {
+        await this.page.goto(this.url);
+    } 
 }
