@@ -15,7 +15,7 @@ test('has title', async ({ page }) => {
 });
 
 
-test('has all components', async ({ page }) => {
+test('has all components', {tag: '@smoke'}, async ({ page }) => {
     const homePage = new HomePage(page);
     await expect(homePage.home).toBeVisible();
     await expect(homePage.appHeader).toHaveText('XYZ Bank');
@@ -24,7 +24,7 @@ test('has all components', async ({ page }) => {
 });
 
 
-test('go to customer login page', async ({ page }) => {
+test('go to customer login page', {tag: ['@smoke', '@login']}, async ({ page }) => {
     const homePage = new HomePage(page);   
     await homePage.customerLoginButton.click();
 
@@ -33,7 +33,7 @@ test('go to customer login page', async ({ page }) => {
 });
 
 
-test('go to bank manager login page', async ({ page }) => {
+test('go to bank manager login page', {tag: ['@smoke', '@login']}, async ({ page }) => {
     const homePage = new HomePage(page);  
     await homePage.bankManagerLoginButton.click();
 

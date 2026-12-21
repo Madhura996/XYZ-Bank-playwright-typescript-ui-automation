@@ -12,12 +12,19 @@ export default defineConfig({
   use: {
     trace: 'on-first-retry',
   },
+  globalSetup: require.resolve('./global-setup.ts'),
+  globalTeardown: require.resolve('./global-teardown.ts'),
 
   /* Configure projects for major browsers */
   projects: [
     {
+      name:'teardown',
+      testMatch: 'cleanup-teardown.ts',      
+    },
+    {
       name:'smoke-test',
-      testMatch: 'smoke.spec.ts'
+      testMatch: 'smoke.spec.ts',
+      teardown: 'teardown',
     },
 
     {
