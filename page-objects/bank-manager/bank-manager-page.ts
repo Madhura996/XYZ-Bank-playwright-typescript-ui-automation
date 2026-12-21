@@ -2,7 +2,7 @@ import { Locator, Page } from '@playwright/test'
 import { BankManagerLayout } from './bank-manager-layout'
 
 
-export abstract class BankManagerPage extends BankManagerLayout {    
+export class BankManagerPage extends BankManagerLayout {    
     readonly addCustomer: Locator
     readonly openAccount: Locator
     readonly customers: Locator
