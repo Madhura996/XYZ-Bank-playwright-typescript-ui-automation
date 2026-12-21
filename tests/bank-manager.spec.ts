@@ -7,7 +7,7 @@ import { BankManagerLayout } from '../page-objects/bank-manager/bank-manager-lay
 import { BankManagerAddCustomerPage } from '../page-objects/bank-manager/bank-manager-add-customer-page';
 import { BankManagerOpenAccountPage } from '../page-objects/bank-manager/bank-manager-open-account-page';
 import { BankManagerCustomersPage } from '../page-objects/bank-manager/bank-manager-customers-page';
-
+import { faker } from '@faker-js/faker';
 
 test.beforeEach(async ({ page }) => {
     const homePage = new HomePage(page);
@@ -18,25 +18,23 @@ test.beforeEach(async ({ page }) => {
 test('add customer e2e test', async ({ page }) => {
     test.slow();
     const customerID = BankManagerLayout.totalCustomers + 1;
+    const randomCustomer = generateCustomerData();
 
     const bankManagerPage = await openAddCustomerForm(page);
 
     // Fill new customer details and click on Add Customer
-    await addCustomer(page, 'John', 'Doe', '12345');
+    await addCustomer(page, randomCustomer.firstName, randomCustomer.lastName, randomCustomer.postCode);
 
     // Click on Open Account button and verify new customer is added to the list
     await bankManagerPage.openAccount.click();
     const openAccount = new BankManagerOpenAccountPage(page);
-    await openAccount.customerName.selectOption('John Doe');
+    await openAccount.customerName.selectOption(`${randomCustomer.firstName} ${randomCustomer.lastName}`);
     expect(await openAccount.customerName.inputValue()).toEqual(`${customerID}`);
-    expect(await openAccount.customerName.innerText()).toContain('John Doe');
+    expect(await openAccount.customerName.innerText()).toContain(`${randomCustomer.firstName} ${randomCustomer.lastName}`);
 
     // Click on Customers button and verify new customer is added to the table
     await bankManagerPage.customers.click();
-    const customersPage = new BankManagerCustomersPage(page);
-    await customersPage.searchCustomer.fill('John');
-
-    const tableRowByFirstName = await findCustomerRow(page, 'John', 'Doe', '12345');
+    const tableRowByFirstName = await findCustomerRow(page, randomCustomer.firstName, randomCustomer.lastName, randomCustomer.postCode);
     await expect(tableRowByFirstName.locator('td').nth(3)).toHaveText('');
     await expect(tableRowByFirstName.locator('td').nth(4).getByRole('button', { name: 'Delete' })).toBeVisible();
 
@@ -47,29 +45,30 @@ test('add customer e2e test', async ({ page }) => {
 
     // Login as new Customer 
     const customerPage = new CustomerPage(page);
-    await customerPage.selectName.selectOption('John Doe');
+    await customerPage.selectName.selectOption(`${randomCustomer.firstName} ${randomCustomer.lastName}`);
     await customerPage.Login.click();
 
     // Verify Customer name having no open account
     const accountPage = new CustomerAccountPage(page);
-    await expect(accountPage.customerName).toHaveText('Welcome John Doe !!');
+    await expect(accountPage.customerName).toHaveText(`Welcome ${randomCustomer.firstName} ${randomCustomer.lastName} !!`);
     await expect(accountPage.noAccountMessage).toHaveText('Please open an account with us.');
     await expect(accountPage.Logout).toBeVisible();
 });
 
 
 test('open account for added customer', async ({ page }) => {
+    const randomCustomer = generateCustomerData();
 
     const bankManagerPage = await openAddCustomerForm(page);
 
     // Fill new customer details and click on Add Customer
-    await addCustomer(page, 'John', 'Doe', '12345');
+    await addCustomer(page, randomCustomer.firstName, randomCustomer.lastName, randomCustomer.postCode);
 
     // Click on Open Account button and process
     await bankManagerPage.openAccount.click();
     const openAccount = new BankManagerOpenAccountPage(page);
-    await openAccount.customerName.selectOption('John Doe');
-    expect(await openAccount.customerName.innerText()).toContain('John Doe');
+    await openAccount.customerName.selectOption(`${randomCustomer.firstName} ${randomCustomer.lastName}`);
+    expect(await openAccount.customerName.innerText()).toContain(`${randomCustomer.firstName} ${randomCustomer.lastName}`);
     await openAccount.currency.selectOption('Dollar');
     expect(await openAccount.currency.innerText()).toContain('Dollar');
 
@@ -85,10 +84,7 @@ test('open account for added customer', async ({ page }) => {
 
     // Click on Customers button and verify new account created for the customer
     await bankManagerPage.customers.click();
-    const customersPage = new BankManagerCustomersPage(page);
-    await customersPage.searchCustomer.fill('John');
-
-    const tableRowByFirstName = await findCustomerRow(page, 'John', 'Doe', '12345');
+    const tableRowByFirstName = await findCustomerRow(page, randomCustomer.firstName, randomCustomer.lastName, randomCustomer.postCode);
     await expect(tableRowByFirstName.locator('td').nth(3)).toHaveText(`${accountNumber}`);
     await expect(tableRowByFirstName.locator('td').nth(4).getByRole('button', { name: 'Delete' })).toBeVisible();
 
@@ -99,12 +95,12 @@ test('open account for added customer', async ({ page }) => {
 
     // Login as new Customer 
     const customerPage = new CustomerPage(page);
-    await customerPage.selectName.selectOption('John Doe');
+    await customerPage.selectName.selectOption(`${randomCustomer.firstName} ${randomCustomer.lastName}`);
     await customerPage.Login.click();
 
     // Verify Customer name having one Open account
     const accountPage = new CustomerAccountPage(page);
-    await expect(accountPage.customerName).toHaveText('Welcome John Doe !!');
+    await expect(accountPage.customerName).toHaveText(`Welcome ${randomCustomer.firstName} ${randomCustomer.lastName} !!`);
     expect(await accountPage.selectAccount.innerText()).toContain(`${accountNumber}`)
     await expect(accountPage.accountNumber).toHaveText(`${accountNumber}`);
     await expect(accountPage.balance).toHaveText('0');
@@ -124,15 +120,17 @@ test('open account for added customer', async ({ page }) => {
 
 
 test('delete added customer', async ({ page }) => {
+    const randomCustomer = generateCustomerData();
 
     const bankManagerPage = await openAddCustomerForm(page);
 
     // Fill new customer details and click on Add Customer
-    await addCustomer(page, 'John', 'Doe', '12345');
+    await addCustomer(page, randomCustomer.firstName, randomCustomer.lastName, randomCustomer.postCode);
+
 
     // Click on Customers button and verify new account created for the customer
     await bankManagerPage.customers.click();
-    const tableRowByFirstName = await findCustomerRow(page, 'John', 'Doe', '12345');
+    const tableRowByFirstName = await findCustomerRow(page, randomCustomer.firstName, randomCustomer.lastName, randomCustomer.postCode);
     await expect(tableRowByFirstName.locator('td').nth(3)).toHaveText('');
     await expect(tableRowByFirstName.locator('td').nth(4).getByRole('button', { name: 'Delete' })).toBeVisible();
 
@@ -143,7 +141,7 @@ test('delete added customer', async ({ page }) => {
     await bankManagerPage.openAccount.click();
     const openAccount = new BankManagerOpenAccountPage(page);
     await openAccount.customerName.click();
-    expect(await openAccount.customerName.innerText()).not.toContain('John Doe');
+    expect(await openAccount.customerName.innerText()).not.toContain(`${randomCustomer.firstName} ${randomCustomer.lastName}`);
 
     // Verify customer cannot Login
     const homePage = new HomePage(page);
@@ -152,11 +150,23 @@ test('delete added customer', async ({ page }) => {
 
     const customerPage = new CustomerPage(page);
     await customerPage.selectName.click();
-    expect(await customerPage.selectName.innerText()).not.toContain('John Doe');
+    expect(await customerPage.selectName.innerText()).not.toContain(`${randomCustomer.firstName} ${randomCustomer.lastName}`);
 });
 
 
 // Helper methods
+function generateCustomerData() {
+    const firstName = faker.person.firstName();
+    const lastName = faker.person.lastName();
+    const postCode = faker.location.zipCode('#####');
+
+    return {
+        firstName,
+        lastName,
+        postCode
+    };
+}
+
 async function openAddCustomerForm(page: Page): Promise<BankManagerPage> {
     const homePage = new HomePage(page);
     await homePage.bankManagerLoginButton.click();
