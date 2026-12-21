@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, Page, Locator } from '@playwright/test';
 import { HomePage } from '../page-objects/home-page';
 import { CustomerPage } from '../page-objects/customer/customer-page';
 import { CustomerAccountPage } from '../page-objects/customer/customer-account-page';
@@ -17,27 +17,12 @@ test.beforeEach(async ({ page }) => {
 
 test('add customer e2e test', async ({ page }) => {
     test.slow();
+    const customerID = BankManagerLayout.totalCustomers + 1;
 
-    // Click on Bank Manager Login button on home page
-    const homePage = new HomePage(page);
-    await homePage.bankManagerLoginButton.click();
-
-    // Click on Add Customer button
-    const bankManagerPage = new BankManagerPage(page);
-    await bankManagerPage.addCustomer.click();
+    const bankManagerPage = await openAddCustomerForm(page);
 
     // Fill new customer details and click on Add Customer
-    const addCustomerPage = new BankManagerAddCustomerPage(page);
-    await addCustomerPage.firstName.fill('John');
-    await addCustomerPage.lastName.fill('Doe');
-    await addCustomerPage.postCode.fill('12345');
-
-    const customerID = BankManagerLayout.totalCustomers + 1;
-    page.on('dialog', async dialog => {
-        expect(dialog.message()).toEqual(`Customer added successfully with customer id :${customerID}`);
-        await dialog.accept();
-    })
-    await addCustomerPage.addCustomer.click();
+    await addCustomer(page, 'John', 'Doe', '12345');
 
     // Click on Open Account button and verify new customer is added to the list
     await bankManagerPage.openAccount.click();
@@ -51,14 +36,12 @@ test('add customer e2e test', async ({ page }) => {
     const customersPage = new BankManagerCustomersPage(page);
     await customersPage.searchCustomer.fill('John');
 
-    const tableRowByFirstName = page.getByRole('row', { name: 'John' });
-    await expect(tableRowByFirstName.locator('td').nth(0)).toHaveText('John');
-    await expect(tableRowByFirstName.locator('td').nth(1)).toHaveText('Doe');
-    await expect(tableRowByFirstName.locator('td').nth(2)).toHaveText('12345');
+    const tableRowByFirstName = await findCustomerRow(page, 'John', 'Doe', '12345');
     await expect(tableRowByFirstName.locator('td').nth(3)).toHaveText('');
     await expect(tableRowByFirstName.locator('td').nth(4).getByRole('button', { name: 'Delete' })).toBeVisible();
 
     // Click on Customer Login button on home page
+    const homePage = new HomePage(page);
     await homePage.goToHomePage();
     await homePage.customerLoginButton.click();
 
@@ -77,29 +60,10 @@ test('add customer e2e test', async ({ page }) => {
 
 test('open account for added customer', async ({ page }) => {
 
-    // Click on Bank Manager Login button on home page
-    const homePage = new HomePage(page);
-    await homePage.bankManagerLoginButton.click();
-
-    // Click on Add Customer button
-    const bankManagerPage = new BankManagerPage(page);
-    await bankManagerPage.addCustomer.click();
+    const bankManagerPage = await openAddCustomerForm(page);
 
     // Fill new customer details and click on Add Customer
-    const addCustomerPage = new BankManagerAddCustomerPage(page);
-    await addCustomerPage.firstName.fill('John');
-    await addCustomerPage.lastName.fill('Doe');
-    await addCustomerPage.postCode.fill('12345');
-
-    const customerID = BankManagerLayout.totalCustomers + 1;
-    page.once('dialog', async dialog => {
-        try {
-            expect(dialog.message()).toEqual(`Customer added successfully with customer id :${customerID}`);
-        } finally {
-            await dialog.accept();
-        }
-    });
-    await addCustomerPage.addCustomer.click();
+    await addCustomer(page, 'John', 'Doe', '12345');
 
     // Click on Open Account button and process
     await bankManagerPage.openAccount.click();
@@ -124,14 +88,12 @@ test('open account for added customer', async ({ page }) => {
     const customersPage = new BankManagerCustomersPage(page);
     await customersPage.searchCustomer.fill('John');
 
-    const tableRowByFirstName = page.getByRole('row', { name: 'John' });
-    await expect(tableRowByFirstName.locator('td').nth(0)).toHaveText('John');
-    await expect(tableRowByFirstName.locator('td').nth(1)).toHaveText('Doe');
-    await expect(tableRowByFirstName.locator('td').nth(2)).toHaveText('12345');
+    const tableRowByFirstName = await findCustomerRow(page, 'John', 'Doe', '12345');
     await expect(tableRowByFirstName.locator('td').nth(3)).toHaveText(`${accountNumber}`);
     await expect(tableRowByFirstName.locator('td').nth(4).getByRole('button', { name: 'Delete' })).toBeVisible();
 
     // Click on Customer Login button on home page
+    const homePage = new HomePage(page);
     await homePage.goToHomePage();
     await homePage.customerLoginButton.click();
 
@@ -163,39 +125,14 @@ test('open account for added customer', async ({ page }) => {
 
 test('delete added customer', async ({ page }) => {
 
-    // Click on Bank Manager Login button on home page
-    const homePage = new HomePage(page);
-    await homePage.bankManagerLoginButton.click();
-
-    // Click on Add Customer button
-    const bankManagerPage = new BankManagerPage(page);
-    await bankManagerPage.addCustomer.click();
+    const bankManagerPage = await openAddCustomerForm(page);
 
     // Fill new customer details and click on Add Customer
-    const addCustomerPage = new BankManagerAddCustomerPage(page);
-    await addCustomerPage.firstName.fill('John');
-    await addCustomerPage.lastName.fill('Doe');
-    await addCustomerPage.postCode.fill('12345');
-
-    const customerID = BankManagerLayout.totalCustomers + 1;
-    page.once('dialog', async dialog => {
-        try {
-            expect(dialog.message()).toEqual(`Customer added successfully with customer id :${customerID}`);
-        } finally {
-            await dialog.accept();
-        }
-    });
-    await addCustomerPage.addCustomer.click();
+    await addCustomer(page, 'John', 'Doe', '12345');
 
     // Click on Customers button and verify new account created for the customer
     await bankManagerPage.customers.click();
-    const customersPage = new BankManagerCustomersPage(page);
-    await customersPage.searchCustomer.fill('John');
-
-    const tableRowByFirstName = page.getByRole('row', { name: 'John' });
-    await expect(tableRowByFirstName.locator('td').nth(0)).toHaveText('John');
-    await expect(tableRowByFirstName.locator('td').nth(1)).toHaveText('Doe');
-    await expect(tableRowByFirstName.locator('td').nth(2)).toHaveText('12345');
+    const tableRowByFirstName = await findCustomerRow(page, 'John', 'Doe', '12345');
     await expect(tableRowByFirstName.locator('td').nth(3)).toHaveText('');
     await expect(tableRowByFirstName.locator('td').nth(4).getByRole('button', { name: 'Delete' })).toBeVisible();
 
@@ -209,6 +146,7 @@ test('delete added customer', async ({ page }) => {
     expect(await openAccount.customerName.innerText()).not.toContain('John Doe');
 
     // Verify customer cannot Login
+    const homePage = new HomePage(page);
     await homePage.goToHomePage();
     await homePage.customerLoginButton.click();
 
@@ -217,3 +155,41 @@ test('delete added customer', async ({ page }) => {
     expect(await customerPage.selectName.innerText()).not.toContain('John Doe');
 });
 
+
+// Helper methods
+async function openAddCustomerForm(page: Page): Promise<BankManagerPage> {
+    const homePage = new HomePage(page);
+    await homePage.bankManagerLoginButton.click();
+
+    const bankManagerPage = new BankManagerPage(page);
+    await bankManagerPage.addCustomer.click();
+    return bankManagerPage;
+}
+
+async function addCustomer(page: Page, firstName: string, lastName: string, postCode: string): Promise<void> {
+    const addCustomerPage = new BankManagerAddCustomerPage(page);
+    await addCustomerPage.firstName.fill(firstName);
+    await addCustomerPage.lastName.fill(lastName);
+    await addCustomerPage.postCode.fill(postCode);
+
+    const customerID = BankManagerLayout.totalCustomers + 1;
+    page.once('dialog', async dialog => {
+        try {
+            expect(dialog.message()).toEqual(`Customer added successfully with customer id :${customerID}`);
+        } finally {
+            await dialog.accept();
+        }
+    });
+    await addCustomerPage.addCustomer.click();
+}
+
+async function findCustomerRow(page: Page, firstName: string, lastName: string, postCode: string): Promise<Locator> {
+    const customersPage = new BankManagerCustomersPage(page);
+    await customersPage.searchCustomer.fill(firstName);
+
+    const customerRow = page.getByRole('row', { name: firstName });
+    await expect(customerRow.locator('td').nth(0)).toHaveText(firstName);
+    await expect(customerRow.locator('td').nth(1)).toHaveText(lastName);
+    await expect(customerRow.locator('td').nth(2)).toHaveText(postCode);
+    return customerRow;
+}
