@@ -2,8 +2,9 @@ import { Locator, Page } from '@playwright/test'
 import { CustomerAccountLayout } from './customer-account-layout'
 
 
-export class CustomerPage extends CustomerAccountLayout {
+export class CustomerAccountPage extends CustomerAccountLayout {
     readonly customerName: Locator
+    readonly noAccountMessage: Locator
     readonly selectAccount: Locator
 
     readonly accountNumber: Locator
@@ -24,7 +25,8 @@ export class CustomerPage extends CustomerAccountLayout {
 
     constructor(page: Page) {
         super(page, "https://globalsqa.com/angularJs-protractor/BankingProject/#/account");
-        this.customerName = page.locator('divstrong').nth(1);
+        this.customerName = page.locator('div strong').nth(1);
+        this.noAccountMessage = page.getByText('Please open an account with');
         this.selectAccount = page.locator('#accountSelect');
 
         this.accountNumber = page.locator('divstrong').nth(2);
