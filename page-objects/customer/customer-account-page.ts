@@ -29,9 +29,9 @@ export class CustomerAccountPage extends CustomerAccountLayout {
         this.noAccountMessage = page.getByText('Please open an account with');
         this.selectAccount = page.locator('#accountSelect');
 
-        this.accountNumber = page.locator('divstrong').nth(2);
-        this.balance = page.locator('divstrong').nth(3);
-        this.currency = page.locator('divstrong').nth(4);
+        this.accountNumber = page.locator('div strong').nth(2);
+        this.balance = page.locator('div strong').nth(3);
+        this.currency = page.locator('div strong').nth(4);
 
         this.transactions = page.locator('[ng-click="transactions()"]');
 
