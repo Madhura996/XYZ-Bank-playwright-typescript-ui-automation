@@ -56,7 +56,7 @@ test('add customer e2e test', async ({ page }) => {
     await expect(tableRowByFirstName.locator('td').nth(1)).toHaveText('Doe');
     await expect(tableRowByFirstName.locator('td').nth(2)).toHaveText('12345');
     await expect(tableRowByFirstName.locator('td').nth(3)).toHaveText('');
-    await expect(tableRowByFirstName.locator('td').nth(4).getByRole('button', {name: 'Delete'})).toBeVisible();
+    await expect(tableRowByFirstName.locator('td').nth(4).getByRole('button', { name: 'Delete' })).toBeVisible();
 
     // Click on Customer Login button on home page
     await homePage.goToHomePage();
@@ -75,7 +75,7 @@ test('add customer e2e test', async ({ page }) => {
 });
 
 
-test('open account for added customer', async ({ page }) => {   
+test('open account for added customer', async ({ page }) => {
 
     // Click on Bank Manager Login button on home page
     const homePage = new HomePage(page);
@@ -129,7 +129,7 @@ test('open account for added customer', async ({ page }) => {
     await expect(tableRowByFirstName.locator('td').nth(1)).toHaveText('Doe');
     await expect(tableRowByFirstName.locator('td').nth(2)).toHaveText('12345');
     await expect(tableRowByFirstName.locator('td').nth(3)).toHaveText(`${accountNumber}`);
-    await expect(tableRowByFirstName.locator('td').nth(4).getByRole('button', {name: 'Delete'})).toBeVisible();
+    await expect(tableRowByFirstName.locator('td').nth(4).getByRole('button', { name: 'Delete' })).toBeVisible();
 
     // Click on Customer Login button on home page
     await homePage.goToHomePage();
@@ -147,7 +147,7 @@ test('open account for added customer', async ({ page }) => {
     await expect(accountPage.accountNumber).toHaveText(`${accountNumber}`);
     await expect(accountPage.balance).toHaveText('0');
     await expect(accountPage.currency).toHaveText('Dollar');
-    
+
     await expect(accountPage.Logout).toBeVisible();
     await expect(accountPage.transactions).toBeVisible();
     await expect(accountPage.deposit).toBeVisible();
@@ -159,3 +159,61 @@ test('open account for added customer', async ({ page }) => {
     await expect(tbody).toHaveCount(1);
     await expect(tbody.locator('tr')).toHaveCount(0);
 });
+
+
+test('delete added customer', async ({ page }) => {
+
+    // Click on Bank Manager Login button on home page
+    const homePage = new HomePage(page);
+    await homePage.bankManagerLoginButton.click();
+
+    // Click on Add Customer button
+    const bankManagerPage = new BankManagerPage(page);
+    await bankManagerPage.addCustomer.click();
+
+    // Fill new customer details and click on Add Customer
+    const addCustomerPage = new BankManagerAddCustomerPage(page);
+    await addCustomerPage.firstName.fill('John');
+    await addCustomerPage.lastName.fill('Doe');
+    await addCustomerPage.postCode.fill('12345');
+
+    const customerID = BankManagerLayout.totalCustomers + 1;
+    page.once('dialog', async dialog => {
+        try {
+            expect(dialog.message()).toEqual(`Customer added successfully with customer id :${customerID}`);
+        } finally {
+            await dialog.accept();
+        }
+    });
+    await addCustomerPage.addCustomer.click();
+
+    // Click on Customers button and verify new account created for the customer
+    await bankManagerPage.customers.click();
+    const customersPage = new BankManagerCustomersPage(page);
+    await customersPage.searchCustomer.fill('John');
+
+    const tableRowByFirstName = page.getByRole('row', { name: 'John' });
+    await expect(tableRowByFirstName.locator('td').nth(0)).toHaveText('John');
+    await expect(tableRowByFirstName.locator('td').nth(1)).toHaveText('Doe');
+    await expect(tableRowByFirstName.locator('td').nth(2)).toHaveText('12345');
+    await expect(tableRowByFirstName.locator('td').nth(3)).toHaveText('');
+    await expect(tableRowByFirstName.locator('td').nth(4).getByRole('button', { name: 'Delete' })).toBeVisible();
+
+    // Delete added customer
+    await tableRowByFirstName.locator('td').nth(4).getByRole('button', { name: 'Delete' }).click();
+
+    // Verify customer is not available in Open Account list
+    await bankManagerPage.openAccount.click();
+    const openAccount = new BankManagerOpenAccountPage(page);
+    await openAccount.customerName.click();
+    expect(await openAccount.customerName.innerText()).not.toContain('John Doe');
+
+    // Verify customer cannot Login
+    await homePage.goToHomePage();
+    await homePage.customerLoginButton.click();
+
+    const customerPage = new CustomerPage(page);
+    await customerPage.selectName.click();
+    expect(await customerPage.selectName.innerText()).not.toContain('John Doe');
+});
+
