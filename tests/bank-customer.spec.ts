@@ -3,7 +3,7 @@ import { HomePage } from '../page-objects/home-page';
 import { CustomerPage } from '../page-objects/customer/customer-page';
 import { CustomerAccountPage } from '../page-objects/customer/customer-account-page';
 import { CustomerTransactionsPage } from '../page-objects/customer/customer-transactions-page';
-import { BankManagerCustomersPage } from '../page-objects/bank-manager/bank-manager-customers-page';
+
 
 test.beforeEach(async ({ page }) => {
     const homePage = new HomePage(page);
@@ -11,7 +11,110 @@ test.beforeEach(async ({ page }) => {
 })
 
 
-test('deposit amount in customer account and verify transaction', async ({ page }) => {    
+test('deposit amount in customer account and verify transaction', async ({ page }) => {
+    const depositAmount = '500';
+    await depositAmountInAccount(page, depositAmount);
+
+    // Verify current transaction
+    await page.waitForTimeout(1500);
+    const accountPage = new CustomerAccountPage(page);
+    await accountPage.transactions.click();
+
+    const transactionsPage = new CustomerTransactionsPage(page);
+    await expect(transactionsPage.transactionsTable).toBeVisible();
+
+    const today = getCurrentDate();
+    const transactionsTableRow = transactionsPage.transactionsTable.locator('tr');
+    await expect(transactionsTableRow).toHaveCount(1);
+    await expect(transactionsTableRow.locator('td').nth(0)).toContainText(today);
+    await expect(transactionsTableRow.locator('td').nth(1)).toHaveText(depositAmount);
+    await expect(transactionsTableRow.locator('td').nth(2)).toHaveText('Credit');
+});
+
+
+test('withdraw amount from customer account and verify transaction', async ({ page }) => {    
+    const depositAmount = '500';
+    const withdrawlAmount = '250';
+
+    // Deposit amount
+    await depositAmountInAccount(page, depositAmount);
+
+    // Verify current Deposit transaction
+    await verifyCurrentTransaction(page, depositAmount, 'Credit');
+
+    const transactionsPage = new CustomerTransactionsPage(page);
+    await transactionsPage.back.click();
+
+    // Withdraw amount
+    const accountPage = new CustomerAccountPage(page);
+    await withdrowAmountFromAccount(page, withdrawlAmount);
+    await expect(accountPage.message).toHaveText('Transaction successful');
+
+    // Get updated account balance
+    let accountDetails = getAccountDetails(page);
+    let currentACNo = (await accountDetails).at(0);
+    let currentBalance = (await accountDetails).at(1);
+    let currency = (await accountDetails).at(2);
+
+    const updatedBalance = Number(depositAmount) - Number(withdrawlAmount);
+    expect(currentACNo!).toContain('1004');
+    expect(currentBalance!).toEqual(String(updatedBalance));
+    expect(currency!).toEqual('Dollar');
+
+    // Verify current transaction
+    await verifyCurrentTransaction(page, withdrawlAmount, 'Debit');
+});
+
+
+test('withdraw amount more than balance from customer account', async ({ page }) => {
+    const depositAmount = '500';
+    const withdrawlAmount = '780';
+
+    // Deposit amount
+    await depositAmountInAccount(page, depositAmount);
+
+    // Verify current Deposit transaction
+    await verifyCurrentTransaction(page, depositAmount, 'Credit');
+
+    const transactionsPage = new CustomerTransactionsPage(page);
+    await transactionsPage.back.click();
+
+    // Withdraw amount larger than balance
+    const accountPage = new CustomerAccountPage(page);
+    await withdrowAmountFromAccount(page, withdrawlAmount);
+    await expect(accountPage.message).toHaveText('Transaction Failed. You can not withdraw amount more than the balance.');
+});
+
+
+test.afterEach(async ({ page }) => {
+    if (page != null) {
+        await page.close();
+    }
+});
+
+
+// Helper methods
+function getCurrentDate() {
+    const currentDate = new Intl.DateTimeFormat('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+    }).format(new Date());
+
+    return currentDate;
+}
+
+async function getAccountDetails(page: Page): Promise<(string | null)[]> {
+    const accountPage = new CustomerAccountPage(page);
+
+    return [
+        await accountPage.accountNumber.textContent(),
+        await accountPage.balance.textContent(),
+        await accountPage.currency.textContent(),
+    ];
+}
+
+async function depositAmountInAccount(page: Page, depositAmount: string): Promise<void> {
     const homePage = new HomePage(page);
     await homePage.customerLoginButton.click();
 
@@ -29,9 +132,8 @@ test('deposit amount in customer account and verify transaction', async ({ page 
     await expect(transactionsPage.transactionsTable).toHaveCount(1);
     await expect(transactionsPage.transactionsTable.locator('tr')).toHaveCount(0);
     await transactionsPage.back.click();
-   
+
     // Deposit amount 
-    const depositAmount = '500';
     await accountPage.deposit.click();
     await accountPage.depositAmount.fill(depositAmount);
     await accountPage.depositSubmit.click();
@@ -43,53 +145,40 @@ test('deposit amount in customer account and verify transaction', async ({ page 
     let currentBalance = (await accountDetails).at(1);
     let currency = (await accountDetails).at(2);
 
-    await expect(accountPage.accountNumber).toHaveText(currentACNo!);
-    await expect(accountPage.balance).toHaveText(currentBalance!);
-    await expect(accountPage.currency).toHaveText(currency!);
-
-    // Verify current transaction
-    await page.waitForTimeout(1500);
-    await accountPage.transactions.click();
-    await expect(transactionsPage.transactionsTable).toBeVisible();
-
-    const transactionsTableRow = transactionsPage.transactionsTable.locator('tr');
-    await expect(transactionsTableRow).toHaveCount(1);
-    await expect(transactionsTableRow.locator('td').nth(0)).toContainText('Dec 22, 2026');
-    await expect(transactionsTableRow.locator('td').nth(1)).toHaveText(depositAmount);
-    await expect(transactionsTableRow.locator('td').nth(2)).toHaveText('Credit');
-});
-
-
-
-
-
-
-
-test.afterEach(async ({ page }) => {
-    if (page != null) {
-        await page.close();
-    }
-});
-
-
-async function getAccountDetails(page: Page): Promise<(string | null)[]> {
-    const accountPage = new CustomerAccountPage(page);
-
-    return [
-        await accountPage.accountNumber.textContent(),
-        await accountPage.balance.textContent(),
-        await accountPage.currency.textContent(),
-    ];
+    expect(currentACNo!).toContain('1004');
+    expect(currentBalance!).toEqual(depositAmount);
+    expect(currency!).toEqual('Dollar');
 }
 
+async function withdrowAmountFromAccount(page: Page, withdrawlAmount: string): Promise<void> {
+    const accountPage = new CustomerAccountPage(page);
+    await accountPage.withdrawl.click();
+    await accountPage.withdrawlAmount.fill(withdrawlAmount);
+    await accountPage.withdrawlSubmit.click();
+}
 
-async function findTransactionRow(page: Page, firstName: string, lastName: string, postCode: string): Promise<Locator> {
-    const customersPage = new BankManagerCustomersPage(page);
-    await customersPage.searchCustomer.fill(firstName);
+async function verifyCurrentTransaction(page: Page, amount: string, transactionType: string): Promise<void> {
+    // Verify current transaction
+    await page.waitForTimeout(1500);
+    const accountPage = new CustomerAccountPage(page);
+    await accountPage.transactions.click();
 
-    const customerRow = page.getByRole('row', { name: firstName });
-    await expect(customerRow.locator('td').nth(0)).toHaveText(firstName);
-    await expect(customerRow.locator('td').nth(1)).toHaveText(lastName);
-    await expect(customerRow.locator('td').nth(2)).toHaveText(postCode);
-    return customerRow;
+    const transactionsPage = new CustomerTransactionsPage(page);
+    await expect(transactionsPage.transactionsTable).toBeVisible();
+
+    const today = getCurrentDate();
+    const transactionsTableRow = transactionsPage.transactionsTable.locator('tr');
+
+    if (transactionType == 'Credit') {
+        //await expect(transactionsTableRow).toHaveCount(1);
+        await expect(transactionsTableRow.first().locator('td').nth(0)).toContainText(today);
+        await expect(transactionsTableRow.first().locator('td').nth(1)).toHaveText(amount);
+        await expect(transactionsTableRow.first().locator('td').nth(2)).toHaveText(transactionType);
+    }
+
+    if (transactionType == 'Debit') {
+        await expect(transactionsTableRow.last().locator('td').nth(0)).toContainText(today);
+        await expect(transactionsTableRow.last().locator('td').nth(1)).toHaveText(amount);
+        await expect(transactionsTableRow.last().locator('td').nth(2)).toHaveText(transactionType);
+    }
 }

@@ -41,7 +41,7 @@ export class CustomerAccountPage extends CustomerAccountLayout {
 
         this.withdrawl = page.locator('[ng-click="withdrawl()"]')
         this.withdrawlAmount = page.getByPlaceholder('amount')
-        this.withdrawlSubmit = page.getByRole('button', {name: 'Withdraw'})
+        this.withdrawlSubmit = page.getByRole('button', { name: 'Withdraw', exact: true })
 
         this.message = page.locator('[ng-show="message"]');
     }
