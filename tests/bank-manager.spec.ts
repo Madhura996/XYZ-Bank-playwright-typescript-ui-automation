@@ -154,6 +154,12 @@ test('delete added customer', async ({ page }) => {
 });
 
 
+test.afterEach(async ({ page }) => {
+    if (page != null) {
+        await page.close();
+    }
+});
+
 // Helper methods
 function generateCustomerData() {
     const firstName = faker.person.firstName();
