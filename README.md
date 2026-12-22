@@ -196,8 +196,4 @@ The configuration defines four projects:
 | `regression` | Runs with Desktop Chrome and depends on `smoke-test` |
 | `chromium` | Runs tests with the Desktop Chrome device profile |
 
-The regression project does not define an explicit test match, so it runs the suite files below `testDir` that are not excluded by project-specific matches. It depends on `smoke-test`, meaning Playwright should run the smoke project before regression tests.
-
-The smoke project declares the teardown project, so `cleanup-teardown.ts` is run as cleanup after the smoke project when the dependency/teardown relationship is used by the run.
-
 All browser projects use the Playwright Desktop Chrome profile where `use` is defined, while the teardown and smoke projects can run their specific test matches without repeating that browser profile.
